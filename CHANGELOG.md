@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.1 (2026-12-14)
+
+Additive; nothing changes without the new feature.
+
+* New optional `pro` feature and `pro` module: a client for Tensorust UAS Pro
+  (https://uas.tensorust.com). `ProClient::repair` returns a repaired ST 0601
+  KLV stream (checksums recomputed, time stamp first, malformed tails and
+  duplicate tags removed, LS version inserted on request) with a summary of
+  every change; `ProClient::analyze` returns the conformance findings, an HTML
+  MISB ST 0601 / STANAG 4609 conformance report, or the sensor track, frame
+  centre and footprints as GeoJSON / KML / CSV, from a KLV stream or an
+  MPEG-TS file. Key in `TUAS_KEY`; plans at https://uas.tensorust.com/#pricing.
+* New example `pro_report` (needs `--features pro`).
+
 ## 0.5.0 (2026-11-22)
 
 Why a minor bump: new public API (`st0601::geo`, `Packet::aimpoint`,

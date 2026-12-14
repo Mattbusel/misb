@@ -1,6 +1,6 @@
 [package]
 name = "misb"
-version = "0.5.0"
+version = "0.5.1"
 authors = ["Matt Busel <matt@busel.dev>"]
 edition = "2021"
 rust-version = "1.70"
@@ -24,11 +24,20 @@ default = ["std"]
 std = ["alloc"]
 ## The encoders (`st0601::Builder`, `st0102::Builder`, `st0903::Builder`), which return `Vec<u8>`.
 alloc = []
+## Client for Tensorust UAS Pro (https://uas.tensorust.com): KLV repair,
+## ST 0601 / STANAG 4609 conformance reports, telemetry to GeoJSON / KML / CSV.
+## Needs a UAS Pro API key in `TUAS_KEY`. The `pro` module.
+pro = ["std", "dep:ureq"]
 
 [dependencies]
+ureq = { version = "2.12", default-features = false, features = ["tls"], optional = true }
 
 [dev-dependencies]
 serde_json = "1"
 
 [package.metadata.docs.rs]
 all-features = true
+
+[[example]]
+name = "pro_report"
+required-features = ["pro"]

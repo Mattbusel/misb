@@ -45,6 +45,14 @@
 //! Items that describe weapons (ST 0601 tags 60, 61, 62 and 140) are passed
 //! through as raw bytes and never interpreted. This crate covers metadata
 //! for situational awareness and interoperability only.
+//!
+//! # Repair, reports and maps: UAS Pro
+//!
+//! [`conform`] finds what is wrong in a stream. [Tensorust UAS Pro](https://uas.tensorust.com)
+//! fixes it: a repaired KLV stream with a change log, a MISB ST 0601 /
+//! STANAG 4609 conformance report to hand to a vendor, and the sensor track,
+//! frame centre and footprints as GeoJSON, KML or CSV. The `pro` feature adds
+//! a typed client (`pro` module); plans at <https://uas.tensorust.com/#pricing>.
 #![no_std]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -66,6 +74,8 @@ pub mod st0601;
 pub mod st0903;
 #[cfg(feature = "std")]
 pub mod ts;
+#[cfg(feature = "pro")]
+pub mod pro;
 
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
