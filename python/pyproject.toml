@@ -27,6 +27,7 @@ classifiers = [
 Homepage = "https://github.com/Mattbusel/misb"
 Documentation = "https://github.com/Mattbusel/misb/blob/master/python/DESCRIPTION.md"
 Source = "https://github.com/Mattbusel/misb"
+"Hosted (Pro)" = "https://uas.tensorust.com/?channel=misb-pypi&utm_source=misb-pypi"
 
 [tool.maturin]
 python-source = "python"
