@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: new project site at https://mattbusel.github.io/misb/ ("Drone video without its KLV is just pictures."), with install box, linked proof numbers and structured data; new social preview card.
+
 ## 0.5.1 (2026-12-14)
 
 Additive; nothing changes without the new feature.
