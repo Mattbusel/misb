@@ -1,6 +1,38 @@
-# misb: drone video without its KLV is just pictures
+# misb: Drone video without its KLV is just pictures.
 
-**Every public drone-video sample we could find has metadata that is broken in ways no player shows you. The video plays, the map pin lands, and the numbers behind it are wrong. `misb-check` fails the file instead of trusting it.**
+[![crates.io](https://img.shields.io/crates/v/misb.svg)](https://crates.io/crates/misb)
+[![downloads](https://img.shields.io/crates/d/misb.svg)](https://crates.io/crates/misb)
+[![docs.rs](https://docs.rs/misb/badge.svg)](https://docs.rs/misb)
+[![license](https://img.shields.io/crates/l/misb.svg)](https://github.com/Mattbusel/misb#license)
+[![CI](https://github.com/Mattbusel/misb/actions/workflows/ci.yml/badge.svg)](https://github.com/Mattbusel/misb/actions/workflows/ci.yml)
+
+**The video plays. The map pin lands. *The numbers behind it are wrong.*** Drone video carries KLV metadata: where the aircraft was, where the sensor pointed, what was detected in each frame. Every public sample we could find was broken in ways no player shows you. misb decodes and encodes it to the MISB standards, pulls KLV straight out of MPEG-TS, and misb-check fails the file, naming the packet, byte offset and tag.
+
+| **2,796** | **Every** | **Byte-exact** | **0** |
+|---|---|---|---|
+| [crates.io downloads](https://crates.io/crates/misb) | [public drone-video sample checked had broken metadata](https://github.com/Mattbusel/misb/blob/master/docs/conformance.md) | [against real KWIVER and ffmpeg sample packets](https://github.com/Mattbusel/misb/blob/master/docs/testing.md) | [dependencies, no ffmpeg, never panics on bad input](https://github.com/Mattbusel/misb) |
+
+```sh
+cargo add misb
+```
+
+ST 0601 · ST 0903 VMTI · ST 0102 · ST 1201 · STANAG 4609 · no_std, no dependencies, no ffmpeg · Python and a C++17 single header · [Live demo](https://mattbusel.github.io/drone-demos/)
+
+**Already done.**
+
+- **It failed the famous sample.** On "Day Flight.mpg" every one of 24 packets sent tag 22 oversized and 5 put the frame center hundreds of meters below the ground that slant range and terrain data agree on.
+- **Tested byte for byte.** Against real KWIVER and ffmpeg packets, so findings are reproducible, not claims.
+- **Others build on it.** An independent crate, [motion-imagery-metadata](https://crates.io/crates/motion-imagery-metadata), depends on misb.
+
+**Where this goes.**
+
+- **Metadata as evidence.** Built so a frame's position, pointing and detections can be trusted, or rejected, automatically.
+
+> **UAS Pro:** MISB KLV conformance reports and repair, alongside Remote ID fusion, spoofing analysis and live FAA airspace checks. [See UAS Pro](https://uas.tensorust.com)
+
+Project site: https://mattbusel.github.io/misb/
+
+## Quick look
 
 ```text
 $ misb-check "Day Flight.mpg"
@@ -12,16 +44,6 @@ Day Flight.mpg
 
 FAIL  exit 1
 ```
-
-[**Live demo: see it run on real drone footage**](https://mattbusel.github.io/drone-demos/)
-
-[![crates.io](https://img.shields.io/crates/v/misb.svg)](https://crates.io/crates/misb)
-[![downloads](https://img.shields.io/crates/d/misb.svg)](https://crates.io/crates/misb)
-[![docs.rs](https://docs.rs/misb/badge.svg)](https://docs.rs/misb)
-[![license](https://img.shields.io/crates/l/misb.svg)](https://github.com/Mattbusel/misb#license)
-[![CI](https://github.com/Mattbusel/misb/actions/workflows/ci.yml/badge.svg)](https://github.com/Mattbusel/misb/actions/workflows/ci.yml)
-
-Drone video carries KLV metadata: where the aircraft was, where the sensor pointed, what was detected in each frame. `misb` decodes and encodes it to the MISB standards (ST 0601, ST 0102, ST 0903 VMTI, ST 1201) and pulls KLV straight out of MPEG-TS with no ffmpeg dependency. It is `no_std` with no dependencies, checks every checksum and length, never panics on bad input, and is tested byte for byte against the real KWIVER and ffmpeg sample packets, so the findings below are reproducible, not claims. The `misb-check` CLI and GitHub Action turn that into a gate: it reads ST 0601 out of a `.ts`/`.mpg` or raw `.klv` stream and exits 1 on missing KLV, missing mandatory tags (2, 65, 1), bad checksums, values sent in the wrong size, ST 1201 values that disagree with the tag they duplicate, time stamps that go backwards or were never set, and positions no aircraft or terrain can have. Every finding names the packet, its byte offset and the tag.
 
 ## How it works: watch the bytes decode
 
