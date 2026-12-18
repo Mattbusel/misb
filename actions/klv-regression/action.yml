@@ -34,7 +34,9 @@ runs:
         report="$dir/report.csv"
         trap 'rm -f -- "$tool"' EXIT
         curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 90 \
-          'https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-linux-x64' -o "$tool"
+          'https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-linux-x64' -o "$tool" || \
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 90 \
+            -H 'Accept: application/octet-stream' 'https://api.github.com/repos/Mattbusel/misb/releases/assets/901773732' -o "$tool"
         printf '%s  %s\n' 'bde647f86946e1b470c40759643a0c01281af33f3635bf904af48daf233f188e' "$tool" | sha256sum --check --status
         chmod 700 "$tool"
         check_file() {
