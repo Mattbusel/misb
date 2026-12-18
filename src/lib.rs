@@ -75,13 +75,13 @@ pub mod geo;
 pub mod imapb;
 pub mod klv;
 mod math;
+#[cfg(feature = "pro")]
+pub mod pro;
 pub mod st0102;
 pub mod st0601;
 pub mod st0903;
 #[cfg(feature = "std")]
 pub mod ts;
-#[cfg(feature = "pro")]
-pub mod pro;
 
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]

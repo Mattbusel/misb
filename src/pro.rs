@@ -30,10 +30,10 @@
 //! # Ok(()) }
 //! ```
 
+use std::format;
 use std::io::Read;
 use std::string::{String, ToString};
 use std::vec::Vec;
-use std::format;
 
 /// Default service address.
 pub const DEFAULT_BASE: &str = "https://uas.tensorust.com";
@@ -121,7 +121,10 @@ pub struct ProClient {
 impl ProClient {
     /// A client for `key` against the default service.
     pub fn new(key: impl Into<String>) -> Self {
-        ProClient { base: DEFAULT_BASE.to_string(), key: key.into() }
+        ProClient {
+            base: DEFAULT_BASE.to_string(),
+            key: key.into(),
+        }
     }
 
     /// Reads `TUAS_KEY` (and optionally `TUAS_BASE`).
@@ -135,11 +138,16 @@ impl ProClient {
         match ureq::post(&format!("{}{}", self.base, path))
             .set("Authorization", &format!("Bearer {}", self.key))
             .set("Content-Type", "application/octet-stream")
-            .set("User-Agent", concat!("misb/", env!("CARGO_PKG_VERSION"), " pro"))
+            .set(
+                "User-Agent",
+                concat!("misb/", env!("CARGO_PKG_VERSION"), " pro"),
+            )
             .send_bytes(body)
         {
             Ok(r) => Ok(r),
-            Err(ureq::Error::Status(s, r)) => Err(ProError::Http(s, r.into_string().unwrap_or_default())),
+            Err(ureq::Error::Status(s, r)) => {
+                Err(ProError::Http(s, r.into_string().unwrap_or_default()))
+            }
             Err(e) => Err(ProError::Transport(e.to_string())),
         }
     }
@@ -147,9 +155,12 @@ impl ProClient {
     /// Conformance findings, report or map extraction for a KLV stream or
     /// MPEG-TS file. Returns the body as text in the chosen format.
     pub fn analyze(&self, input: &[u8], format: Format) -> Result<String, ProError> {
-        self.post(&format!("/api/v1/misb/analyze?format={}", format.name()), input)?
-            .into_string()
-            .map_err(|e| ProError::Transport(e.to_string()))
+        self.post(
+            &format!("/api/v1/misb/analyze?format={}", format.name()),
+            input,
+        )?
+        .into_string()
+        .map_err(|e| ProError::Transport(e.to_string()))
     }
 
     /// Repairs a KLV stream (or the KLV of an MPEG-TS file).
@@ -164,7 +175,10 @@ impl ProClient {
         let r = self.post(&path, input)?;
         let summary = r.header("X-Repair-Summary").unwrap_or("{}").to_string();
         let mut klv = Vec::new();
-        r.into_reader().take(1 << 30).read_to_end(&mut klv).map_err(|e| ProError::Transport(e.to_string()))?;
+        r.into_reader()
+            .take(1 << 30)
+            .read_to_end(&mut klv)
+            .map_err(|e| ProError::Transport(e.to_string()))?;
         Ok(Repaired { klv, summary })
     }
 }
