@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>MISB ST 0601 KLV checksum checker | misb</title>
+<meta name="description" content="Compare two short raw ST 0601 hex streams. Count local sets and verify their closing tag 1 checksums before debugging the full recording.">
+<link rel="canonical" href="https://mattbusel.github.io/misb/klv-checksum.html">
+<meta property="og:title" content="MISB ST 0601 KLV checksum checker">
+<meta property="og:description" content="Compare two short raw ST 0601 hex streams. Count local sets and verify their closing tag 1 checksums before debugging the full recording.">
+<meta property="og:url" content="https://mattbusel.github.io/misb/klv-checksum.html">
+<style>
+:root{color-scheme:dark;--a:#f7bc74;--muted:#b6bdc9;--line:#303740;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:#0c0f13;color:#f3f4f6;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:0 24px 64px}nav,.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{justify-content:space-between;border-bottom:1px solid var(--line);padding:22px 0;margin-bottom:54px;font:14px var(--mono)}
+a{color:var(--a);text-underline-offset:4px}h1,h2,p{margin:0 0 16px}h1{font-size:clamp(34px,5.3vw,60px);line-height:1.05;letter-spacing:-.045em;max-width:23ch}p{color:var(--muted);max-width:76ch}h2{font-size:21px;letter-spacing:-.02em}
+.eyebrow,label,small{font:13px/1.5 var(--mono);color:var(--muted)}.eyebrow{color:var(--a);letter-spacing:.05em;text-transform:uppercase;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin:30px 0}
+article,form{min-width:0;padding:24px;background:#14191f;border:1px solid var(--line);border-radius:14px}
+label{display:block;margin:14px 0 5px}input,textarea,pre{color:#edf0f4;background:#0c1015;border:1px solid var(--line);padding:12px;font:14px/1.52 var(--mono);border-radius:7px;width:100%}textarea{resize:vertical}input{max-width:200px}
+pre{max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}button{font:600 14px system-ui;background:var(--a);color:#11151a;padding:11px 16px;cursor:pointer;border:none;border-radius:8px}button[type=reset]{color:var(--muted);background:none}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px}#total{font-size:clamp(23px,3vw,33px);letter-spacing:-.04em;line-height:1.15}
+.bar{margin-top:18px}small{display:block;margin-top:12px}section{border-top:1px solid var(--line);padding:30px 0;margin-top:24px}summary{cursor:pointer;color:var(--a)}video{max-width:100%;border-radius:8px;margin-top:16px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}main{padding:0 16px 24px}article,form{padding:16px}nav{margin-bottom:36px}textarea,input{font-size:16px}}
+</style></head>
+<body><main>
+<nav><a href="./">← misb</a><a href="https://github.com/Mattbusel/misb">Source on GitHub ↗</a></nav>
+<div class="eyebrow">MISB ST 0601 KLV checksum checker</div>
+<h1>Did your encoder change the metadata stream?</h1>
+<p>Compare two short raw ST 0601 hex streams. Count local sets and verify their closing tag 1 checksums before debugging the full recording.</p>
+<div class="grid">
+<form id="tool" autocomplete="off"><h2>Inputs</h2><label for="baseline">Baseline · raw hex</label><textarea id="baseline" maxlength="1000000" rows="6" spellcheck="false" autocapitalize="none" autocomplete="off" required>06 0e 2b 34 02 0b 01 01 0e 01 03 01 01 00 00 00 11 02 08 00 06 0a 24 18 1e 40 00 41 01 13 01 02 aa 0a</textarea>
+<label for="candidate">Candidate · raw hex</label><textarea id="candidate" maxlength="1000000" rows="6" spellcheck="false" autocapitalize="none" autocomplete="off" required>06 0e 2b 34 02 0b 01 01 0e 01 03 01 01 00 00 00 11 02 08 00 06 0a 24 18 1e 40 00 41 01 12 01 02 aa 0a</textarea>
+<div class="bar"><button type="submit">Check packets</button><button type="reset">Reset example</button></div>
+<small>Runs in this tab. No input is uploaded.</small>
+</form>
+<article><div id="status" class="eyebrow">Example result</div><div aria-live="polite"><h2 id="total"></h2><pre id="report"></pre></div>
+<button id="download" type="button" disabled>Save checksums.json</button>
+<small id="note">The preview shows up to 50 rows. Save the complete result above.</small>
+
+<div class="bar"><a href="https://uas.tensorust.com/?utm_source=klv-checksum&amp;utm_campaign=encoder_qa#pricing">Explore KLV repair and reports in UAS Pro</a></div></article></div>
+<h2>Use your own data</h2><p>Paste contiguous raw KLV packets as hex with optional whitespace. Use the same time window and metadata PID. The example flips a byte in the candidate. Replace both values with your own to check packet framing and checksums. Use the Rust validator for tag semantics and conformance. This tool does not parse MPEG-TS.</p>
+<section><h2>Run it in your project</h2>
+<p>Download <strong>klv-regression</strong> for <a href="https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-windows-x64.exe">Windows x64</a> &middot; <a href="https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-linux-x64">Linux x64</a> &middot; <a href="https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/SHA256SUMS">SHA-256</a>. The command below uses example settings. <a href="https://github.com/Mattbusel/misb#github-actions">Automate it in GitHub Actions</a>.</p>
+<pre>klv-regression baseline.klv candidate.klv</pre>
+<h2>Use with a coding agent</h2>
+<p><a href="https://github.com/Mattbusel/misb/tree/master/plugins/klv-regression">Install the Claude Code or Codex plugin</a> for the full workflow. For other supported agents, install the skill through the <a href="https://skills.sh/docs">Skills CLI</a>. The native command needs the separate download above.</p>
+<pre>npx skills add Mattbusel/misb --skill klv-regression</pre>
+</section></main>
+<script>
+'use strict';
+function check(ok,reason){if(!ok)throw Error(reason)}
+function rows(text){check(text.trim().length&&text.length<=1000000,'Use between 1 and 1,000,000 characters per input.');return text.trim().split(/\r?\n/)}
+function parse(t,i,side){try{return JSON.parse(t)}catch{throw Error(side+' needs valid JSON on line '+(i+1)+'.')}}
+function num(s,min,max){
+ check(/^\d+(?:\.\d+)?$/.test(s)&&+s>=min&&+s<=max,'Enter a number between '+min+' and '+max+'.');
+ return Number(s);
+}
+function integer(s,min,max){check(/^\d+$/.test(s),'Use whole, nonnegative numbers.');return num(s,min,max)}
+function run(d){
+ function scan(src,side){
+  const x=src.replace(/\s/g,'').toLowerCase(), key='060e2b34020b01010e01030101000000';
+  check(x.length>0&&x.length%2===0&&/^[0-9a-f]+$/.test(x),side+' needs full hex bytes.');
+  const at=i=>parseInt(x.slice(i*2,i*2+2),16),len=x.length/2;
+  let pos=0,count=0,invalid=[];
+  while(pos<len){
+   const start=pos;
+   check(x.startsWith(key,pos*2)&&pos+16<len,side+' expected ST 0601 key and length at byte '+start+'.');
+   pos+=16;
+   let size=at(pos++);
+   if(size>=128){
+    const bytes=size-128;
+    check(bytes>0&&bytes<=4&&pos+bytes<=len,side+' has an unsupported BER length.');
+    size=0;
+    for(let i=0;i<bytes;i++) size=256*size+at(pos++);
+   }
+   const end=pos+size;
+   check(size>=4&&end<=len&&at(end-4)===1&&at(end-3)===2,side+' missing a complete closing checksum at packet '+(count+1)+'.');
+   let sum=0;
+   for(let i=start;i<end-2;i++)sum=(sum+(at(i)<<((i-start)%2?0:8)))&65535;
+   count++;
+   if(sum!==at(end-2)*256+at(end-1)) invalid.push(count);
+   pos=end;
+  }
+  return {packets:count,badChecksumPackets:invalid};
+ }
+ const baseline=scan(d.baseline,'Baseline'),candidate=scan(d.candidate,'Candidate');
+ check(!baseline.badChecksumPackets.length,'Baseline checksum error. Start with a known good reference.');
+ const n=candidate.badChecksumPackets.length,delta=candidate.packets-baseline.packets;
+ return [n?n+' bad checksum'+(n===1?'':'s'):delta?'Packet count changed':'Checksums match the data','Packets   '+baseline.packets+' → '+candidate.packets+'\nCount change   '+delta+'\nFailed candidate packets   '+(candidate.badChecksumPackets.slice(0,50).join(', ')||'none'),JSON.stringify({baseline,candidate},null,2)];
+}
+const byId=k=>document.getElementById(k);
+let result='';
+function display(example){
+ try{
+  const d=Object.fromEntries(["baseline","candidate"].map(k=>[k,byId(k).value]));
+  const [title,preview,output]=run(d);
+  byId('status').textContent=example?'Example result':'Your result';
+  byId('total').textContent=title;byId('report').textContent=preview;
+  result=output;byId('download').disabled=false;
+ }catch(err){clearResult('Check the inputs',err.message)}
+}
+function clearResult(title,reason){
+ result='';byId('status').textContent='Ready to calculate';
+ byId('total').textContent=title;byId('report').textContent=reason;byId('download').disabled=true;
+}
+byId('tool').addEventListener('input',()=>clearResult('Inputs changed','Run again to update the result.'));
+byId('tool').addEventListener('submit',e=>{e.preventDefault();display(false)});
+byId('tool').addEventListener('reset',()=>setTimeout(()=>display(true),0));
+byId('download').addEventListener('click',()=>{
+ if(!result)return;
+ const url=URL.createObjectURL(new Blob([result],{type:'text/plain;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='checksums.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+});
+display(true);
+</script></body></html>
