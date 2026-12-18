@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: Mattbusel/misb/actions/klv-regression@19ab4192228f9ad93d0b39fc6f51e3e7decacc23
+      - uses: Mattbusel/misb/actions/klv-regression@02645372c96ec2cbdfbc0de4d512c43b8042d7e4
         id: check
         with:
           baseline: '--sample'
