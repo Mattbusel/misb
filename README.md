@@ -2,6 +2,10 @@
 
 Catch lost KLV packets, invalid checksums and new metadata warnings after a video encoder change. Compare ST 0601 streams in CI and inspect STANAG 4609 transport streams with misb-check.
 
+**Run `klv-regression` without Rust** · [Linux x64](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-linux-x64) · [Windows x64, unsigned](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-windows-x64.exe) · [SHA-256](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/SHA256SUMS)
+
+[GitHub Actions workflow](#github-actions) · [Homebrew and Scoop](#prebuilt-cli) · [Stream validation on GitHub Marketplace](https://github.com/marketplace/actions/misb-check)
+
 **Try it locally** with stable Rust and Cargo from [the repository](https://github.com/Mattbusel/misb). Run these commands from the repository root.
 
 ```sh
@@ -15,6 +19,60 @@ Replace the two sample flags with matching raw KLV clips from the same recording
 ImpleoTV KlvInspector supports interactive inspection. Run this comparison on every encoder build and send failing files to an analyst.
 
 [Explore KLV repair and reports in UAS Pro](https://uas.tensorust.com/?utm_source=misb&utm_campaign=encoder_qa#pricing)
+
+## GitHub Actions
+
+Replace both sample flags with raw KLV file paths. The check fails if packet counts change, the baseline is invalid or findings increase for a code.
+
+Save [the workflow](https://github.com/Mattbusel/misb/blob/master/examples/klv-regression.yml) as `.github/workflows/klv-regression.yml` on your default branch. Select **Actions → MISB ST 0601 KLV regression → Run workflow**. The action verifies the Linux x64 executable against a pinned SHA-256 before running it. Remove the upload step for sensitive reports. You can read the file in the same job with `${{ steps.check.outputs.report }}`.
+
+```yaml
+name: MISB ST 0601 KLV regression
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  klv-regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: Mattbusel/misb/actions/klv-regression@19ab4192228f9ad93d0b39fc6f51e3e7decacc23
+        id: check
+        with:
+          baseline: '--sample'
+          candidate: '--sample'
+      - name: Save CSV
+        if: always() && steps.check.outputs.report != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: klv-regression
+          path: ${{ steps.check.outputs.report }}
+          retention-days: 3
+```
+
+## Prebuilt CLI
+
+Compare raw ST 0601 streams across video encoder builds. A bad baseline, a packet count change or a new error fails the run.
+
+Linux x86-64 with Homebrew and glibc 2.35 or later
+
+```sh
+brew install mattbusel/tap/klv-regression
+klv-regression --sample --sample
+```
+
+Windows x64 with Scoop
+
+```powershell
+scoop bucket add mattbusel https://github.com/Mattbusel/scoop-bucket
+scoop install mattbusel/klv-regression
+```
+
+Replace the sample flags with `before.klv after.klv` to compare your own files. For a direct download, verify [the checksum](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/SHA256SUMS) before running the binary. On Linux, run `chmod +x klv-regression-linux-x64` and use `./klv-regression-linux-x64` in place of `klv-regression`.
+
+[Repair a stream or request a conformance report](https://uas.tensorust.com/?utm_source=klv_regression&utm_medium=github_action#pricing)
 
 ## Library and installation
 

@@ -1,0 +1,23 @@
+name: MISB ST 0601 KLV regression
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  klv-regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: Mattbusel/misb/actions/klv-regression@19ab4192228f9ad93d0b39fc6f51e3e7decacc23
+        id: check
+        with:
+          baseline: '--sample'
+          candidate: '--sample'
+      - name: Save CSV
+        if: always() && steps.check.outputs.report != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: klv-regression
+          path: ${{ steps.check.outputs.report }}
+          retention-days: 3
