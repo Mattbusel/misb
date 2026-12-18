@@ -1,0 +1,90 @@
+name: Ship klv-regression tools
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/ship-tool.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ship-klv-regression
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Mattbusel/misb' && github.actor == 'Mattbusel' && github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile, check success and failure cases, stage a standalone executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --example klv_regression
+          exe=target/release/examples/klv_regression
+          asset=klv-regression-linux-x64
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            exe+=.exe
+            asset=klv-regression-windows-x64.exe
+          fi
+          "$exe" --sample --sample > results
+          grep -F 'packets,1,1' results
+          if "$exe" --sample tests/data/day_flight.klv; then exit 1; fi
+          mkdir -p dist
+          cp "$exe" "dist/$asset"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binary-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - name: Publish versioned tools without replacing the main release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          test -s klv-regression-linux-x64
+          test -s klv-regression-windows-x64.exe
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          cat > ../notes.md <<'END_NOTES'
+          Compare raw ST 0601 streams across video encoder builds. A bad baseline, a packet count change or a new error fails the run.
+
+          Download the x86-64 executable for your platform and check its hash against SHA256SUMS. On Linux, use `chmod +x klv-regression-linux-x64`. Windows binaries are unsigned.
+
+          ```sh
+          ./klv-regression-linux-x64 before.klv after.klv
+          ```
+
+          [Input format and sample](https://github.com/Mattbusel/misb#readme) · [Repair a stream or request a conformance report](https://uas.tensorust.com/?utm_source=klv_regression&utm_medium=github_release#pricing)
+          END_NOTES
+          gh release create klv-regression-v0.5.2 --target "$GITHUB_SHA" --latest=false --title "MISB KLV regression check 0.5.2" --notes-file ../notes.md ./*
+          gh release view klv-regression-v0.5.2 --json url,assets --jq '{url,files:[.assets[].name]}'
