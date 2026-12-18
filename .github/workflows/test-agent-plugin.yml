@@ -1,0 +1,45 @@
+name: Verify klv-regression plugin
+on:
+  push:
+    branches: [master]
+    paths: ["plugins/klv-regression/**", ".github/workflows/test-agent-plugin.yml", ".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: Mattbusel/misb/actions/klv-regression@b98a71116137671d73b644402e540b8212e67afd
+        id: good
+        with:
+          baseline: '--sample'
+          candidate: '--sample'
+      - name: Verify output
+        env:
+          REPORT: ${{ steps.good.outputs.report }}
+        run: |
+          set -euo pipefail
+          test -s "$REPORT"
+          grep -Fx 'packets,1,1' "$REPORT"
+      - name: Check client discovery and workflow revision
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, yaml
+          root = pathlib.Path('plugins/klv-regression')
+          skill = root / 'skills/klv-regression'
+          for manifest in [root/'plugin.json', root/'.claude-plugin/plugin.json']:
+              assert json.loads(manifest.read_text())['name'] == 'klv-regression'
+          for catalog in ['.agents/plugins/marketplace.json', '.claude-plugin/marketplace.json']:
+              entry = json.loads(pathlib.Path(catalog).read_text())['plugins'][0]
+              source = entry['source']
+              assert pathlib.Path(source if isinstance(source,str) else source['path']) == root
+          front = yaml.safe_load((skill/'SKILL.md').read_text().split('---',2)[1])
+          assert front['name']==skill.name and front['description']
+          steps = yaml.safe_load((skill/'assets/check.yml').read_text())['jobs']['verify']['steps']
+          assert next(s for s in steps if s.get('id')=='check')['uses'] == 'Mattbusel/misb/actions/klv-regression@b98a71116137671d73b644402e540b8212e67afd'
+          PY

@@ -1,0 +1,9 @@
+{
+  "name": "klv-regression",
+  "version": "1.0.0",
+  "description": "Check raw MISB ST 0601 KLV streams for metadata loss or invalid packets after a drone video encoder change. Use for pre-release STANAG 4609 telemetry regression testing.",
+  "author": {
+    "name": "Tensorust"
+  },
+  "license": "MIT"
+}

@@ -4,7 +4,7 @@ Catch lost KLV packets, invalid checksums and new metadata warnings after a vide
 
 **Run `klv-regression` without Rust** · [Linux x64](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-linux-x64) · [Windows x64, unsigned](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-windows-x64.exe) · [SHA-256](https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/SHA256SUMS)
 
-[GitHub Actions workflow](#github-actions) · [Homebrew and Scoop](#prebuilt-cli) · [Stream validation on GitHub Marketplace](https://github.com/marketplace/actions/misb-check)
+[Claude Code and Codex plugin](plugins/klv-regression/) · [GitHub Actions workflow](#github-actions) · [Homebrew and Scoop](#prebuilt-cli) · [Stream validation on GitHub Marketplace](https://github.com/marketplace/actions/misb-check)
 
 **Try it locally** with stable Rust and Cargo from [the repository](https://github.com/Mattbusel/misb). Run these commands from the repository root.
 
