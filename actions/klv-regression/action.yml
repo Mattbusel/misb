@@ -1,0 +1,52 @@
+name: 'MISB ST 0601 KLV regression'
+description: 'Detect packet loss and metadata regressions in MISB ST 0601 streams'
+branding:
+  icon: 'video'
+  color: 'blue'
+inputs:
+  baseline:
+    description: 'Known good raw KLV file or --sample'
+    required: true
+  candidate:
+    description: 'Candidate raw KLV file or --sample'
+    required: true
+outputs:
+  report:
+    description: 'Absolute path to the local CSV file for the next step in this job'
+    value: ${{ steps.run.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - name: MISB ST 0601 KLV regression
+      id: run
+      shell: bash
+      env:
+        BASELINE: ${{ inputs.baseline }}
+        CANDIDATE: ${{ inputs.candidate }}
+      run: |
+        set -euo pipefail
+        if [[ "$RUNNER_OS" != Linux || "$RUNNER_ARCH" != X64 ]]; then
+          echo "Use a Linux x64 runner with glibc 2.35 or later."
+          exit 2
+        fi
+        dir=$(mktemp -d "$RUNNER_TEMP/klv-regression.XXXXXXXX")
+        tool="$dir/klv-regression"
+        report="$dir/report.csv"
+        trap 'rm -f -- "$tool"' EXIT
+        curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 90 \
+          'https://github.com/Mattbusel/misb/releases/download/klv-regression-v0.5.2/klv-regression-linux-x64' -o "$tool"
+        printf '%s  %s\n' 'bde647f86946e1b470c40759643a0c01281af33f3635bf904af48daf233f188e' "$tool" | sha256sum --check --status
+        chmod 700 "$tool"
+        check_file() {
+          local p
+          p=$(realpath -e -- "$1" 2>/dev/null) || { echo "Input file missing"; exit 2; }
+          [[ "$p" == "$GITHUB_WORKSPACE/"* && -f "$p" && -s "$p" ]] || { echo "Expected a nonempty file in the workspace"; exit 2; }
+        }
+        rc=0
+        for f in "$BASELINE" "$CANDIDATE"; do
+          if [[ "$f" != --sample ]]; then check_file "$f"; fi
+        done
+        "$tool" "$BASELINE" "$CANDIDATE" > "$report" || rc=$?
+        awk -F, '$1=="packets" {printf "**KLV packets** · baseline %d, candidate %d\n",$2,$3}' "$report" >> "$GITHUB_STEP_SUMMARY"
+        if [[ -s "$report" ]]; then printf 'report=%s\n' "$report" >> "$GITHUB_OUTPUT"; fi
+        exit "$rc"

@@ -1,0 +1,38 @@
+name: Verify klv-regression action
+on:
+  push:
+    paths:
+      - 'actions/klv-regression/action.yml'
+      - '.github/workflows/verify-action.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./actions/klv-regression/
+        id: good
+        with:
+          baseline: '--sample'
+          candidate: '--sample'
+      - name: Verify output
+        env:
+          REPORT: ${{ steps.good.outputs.report }}
+        run: |
+          set -euo pipefail
+          test -s "$REPORT"
+          grep -Fx 'packets,1,1' "$REPORT"
+      - uses: ./actions/klv-regression/
+        id: bad
+        continue-on-error: true
+        with:
+          baseline: '--sample'
+          candidate: 'tests/data/day_flight.klv'
+      - name: Reject a false pass
+        if: steps.bad.outcome != 'failure'
+        run: exit 1
