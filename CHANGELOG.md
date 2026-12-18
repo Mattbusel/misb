@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 (2026-12-18)
 
+- Compare two raw ST 0601 KLV streams with `klv_regression`. Check packet counts and validation findings in CI using the built-in sample or your own recordings.
 - Docs: new project site at https://mattbusel.github.io/misb/ ("Drone video without its KLV is just pictures."), with install box, linked proof numbers and structured data; new social preview card.
 
 ## 0.5.1 (2026-12-14)
