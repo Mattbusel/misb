@@ -1,4 +1,22 @@
-# misb: Drone video without its KLV is just pictures.
+# misb | MISB ST 0601 KLV regression testing for drone video
+
+Catch lost KLV packets, invalid checksums and new metadata warnings after a video encoder change. Compare ST 0601 streams in CI and inspect STANAG 4609 transport streams with misb-check.
+
+**Try it locally** with stable Rust and Cargo from [the repository](https://github.com/Mattbusel/misb). Run these commands from the repository root.
+
+```sh
+cargo run --example klv_regression -- --sample --sample
+```
+
+**Sample result** — One valid synthetic packet on each side passes. Substituting tests/data/day_flight.klv for the second sample fails.
+
+Replace the two sample flags with matching raw KLV clips from the same recording. The baseline must have zero errors. CSV output compares packet totals and finding counts by code. This checks structure and counts. It cannot prove field equality or frame alignment.
+
+ImpleoTV KlvInspector supports interactive inspection. Run this comparison on every encoder build and send failing files to an analyst.
+
+[Explore KLV repair and reports in UAS Pro](https://uas.tensorust.com/?utm_source=misb&utm_campaign=encoder_qa#pricing)
+
+## Library and installation
 
 [![crates.io](https://img.shields.io/crates/v/misb.svg)](https://crates.io/crates/misb)
 [![downloads](https://img.shields.io/crates/d/misb.svg)](https://crates.io/crates/misb)
@@ -8,9 +26,6 @@
 
 **The video plays. The map pin lands. *The numbers behind it are wrong.*** Drone video carries KLV metadata: where the aircraft was, where the sensor pointed, what was detected in each frame. Every public sample we could find was broken in ways no player shows you. misb decodes and encodes it to the MISB standards, pulls KLV straight out of MPEG-TS, and misb-check fails the file, naming the packet, byte offset and tag.
 
-| **2,796** | **Every** | **Byte-exact** | **0** |
-|---|---|---|---|
-| [crates.io downloads](https://crates.io/crates/misb) | [public drone-video sample checked had broken metadata](https://github.com/Mattbusel/misb/blob/master/docs/conformance.md) | [against real KWIVER and ffmpeg sample packets](https://github.com/Mattbusel/misb/blob/master/docs/testing.md) | [dependencies, no ffmpeg, never panics on bad input](https://github.com/Mattbusel/misb) |
 
 ```sh
 cargo add misb

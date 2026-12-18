@@ -4,13 +4,13 @@ version = "0.5.1"
 authors = ["Matt Busel <matt@busel.dev>"]
 edition = "2021"
 rust-version = "1.70"
-description = "MISB KLV metadata for drone video (STANAG 4609): decode and encode ST 0601 (with its waypoint, airbase and payload packs), ST 0102, ST 0903 VMTI and ST 1201, take KLV out of and into MPEG-TS with its PTS (sync and async, live feeds), plus misb-check, a CLI and GitHub Action that fails video whose KLV is missing, malformed or physically impossible. no_std, no dependencies"
+description = "Catch lost KLV packets, invalid checksums and new metadata warnings after a video encoder change. Compare ST 0601 streams in CI and inspect STANAG 4609 transport streams with misb-check."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Mattbusel/misb"
 homepage = "https://uas.tensorust.com/?channel=misb-crate&utm_source=misb-crate"
 documentation = "https://docs.rs/misb"
 readme = "README.md"
-keywords = ["misb", "klv", "stanag-4609", "uas", "drone"]
+keywords = ["misb", "klv", "stanag-4609", "mpeg-ts", "drone"]
 categories = ["aerospace::drones", "multimedia::video", "parser-implementations", "encoding", "no-std"]
 exclude = ["tests/data/*.klv", "tests/data/*.ts", "tests/data/*.bin", "tests/data/*.jsonl", "tests/data/*.tsv", ".github", "cpp/tests", "tools", "fuzz", "python"]
 

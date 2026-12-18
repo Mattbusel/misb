@@ -1,3 +1,9 @@
+//! ## MISB ST 0601 KLV regression testing for drone video
+//!
+//! Catch lost KLV packets, invalid checksums and new metadata warnings after a video encoder change. Compare ST 0601 streams in CI and inspect STANAG 4609 transport streams with misb-check.
+//!
+//! [Run the klv_regression example](https://github.com/Mattbusel/misb#readme) from a checkout. Replace the two sample flags with matching raw KLV clips from the same recording. The baseline must have zero errors. CSV output compares packet totals and finding counts by code. This checks structure and counts. It cannot prove field equality or frame alignment.
+//!
 //! MISB KLV metadata, the telemetry carried next to the video in STANAG 4609
 //! full motion video from drones and other airborne sensors.
 //!

@@ -1,5 +1,5 @@
 name: misb-check
-description: 'Drone video without its metadata loses its value: fail the build when KLV (MISB ST 0601, STANAG 4609) is missing or broken'
+description: 'Validate MISB ST 0601 KLV metadata in CI and fail drone video builds with missing or malformed STANAG 4609 telemetry.'
 author: Matt Busel
 branding:
   icon: video
